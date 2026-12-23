@@ -1,0 +1,333 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isIntInRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isValidAvatar(avatar) {
+      return avatar is map &&
+             avatar.keys().hasAll([
+               'skinToneIndex', 'hairStyleIndex', 'hairColorIndex',
+               'eyeStyleIndex', 'eyeColorIndex', 'mouthStyleIndex',
+               'glassesStyleIndex', 'earringStyleIndex', 'outfitStyleIndex',
+               'outfitColorIndex', 'prideBadgeIndex', 'bgStyleIndex', 'auraIndex'
+             ]) &&
+             avatar.keys().hasOnly([
+               'skinToneIndex', 'hairStyleIndex', 'hairColorIndex',
+               'eyeStyleIndex', 'eyeColorIndex', 'mouthStyleIndex',
+               'glassesStyleIndex', 'earringStyleIndex', 'outfitStyleIndex',
+               'outfitColorIndex', 'prideBadgeIndex', 'bgStyleIndex', 'auraIndex'
+             ]) &&
+             isIntInRange(avatar.skinToneIndex, 0, 9) &&
+             isIntInRange(avatar.hairStyleIndex, 0, 9) &&
+             isIntInRange(avatar.hairColorIndex, 0, 11) &&
+             isIntInRange(avatar.eyeStyleIndex, 0, 5) &&
+             isIntInRange(avatar.eyeColorIndex, 0, 6) &&
+             isIntInRange(avatar.mouthStyleIndex, 0, 6) &&
+             isIntInRange(avatar.glassesStyleIndex, 0, 5) &&
+             isIntInRange(avatar.earringStyleIndex, 0, 4) &&
+             isIntInRange(avatar.outfitStyleIndex, 0, 5) &&
+             isIntInRange(avatar.outfitColorIndex, 0, 9) &&
+             isIntInRange(avatar.prideBadgeIndex, 0, 11) &&
+             isIntInRange(avatar.bgStyleIndex, 0, 9) &&
+             isIntInRange(avatar.auraIndex, 0, 5);
+    }
+
+    function isValidProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 32 &&
+             data.pronouns is string && data.pronouns.size() <= 32 &&
+             data.identityTags is list && data.identityTags.size() <= 8 &&
+             (data.identityTags.size() == 0 || data.identityTags[0] is string) &&
+             data.bio is string && data.bio.size() <= 240 &&
+             data.city is string && data.city.size() <= 40 &&
+             data.lookingFor is string && data.lookingFor in ['AMISTAD', 'COMUNIDAD', 'CITAS', 'COLAB', 'TODO'] &&
+             data.discoverable is bool &&
+             isValidAvatar(data.avatar) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPrivateSettings(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.blockedUids is list && data.blockedUids.size() <= 50 &&
+             (data.blockedUids.size() == 0 || data.blockedUids[0] is string) &&
+             data.guidelinesAccepted is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidConnection(data) {
+      return data.targetUserId is string && isValidId(data.targetUserId) &&
+             data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 32 &&
+             data.note is string && data.note.size() <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidPost(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 32 &&
+             data.authorPronouns is string && data.authorPronouns.size() <= 32 &&
+             isValidAvatar(data.authorAvatar) &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 400 &&
+             data.topic is string && data.topic in ['PRESENTACION', 'ARTE', 'DEBATE', 'EVENTOS', 'APOYO', 'VIBRAS'] &&
+             data.published is bool &&
+             data.heartCount is int && data.heartCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHeart(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidChat(data) {
+      return data.memberUids is list && data.memberUids.size() == 2 &&
+             data.memberUids[0] is string && data.memberUids[1] is string &&
+             data.memberUids[0] != data.memberUids[1] &&
+             data.memberNames is map && data.memberNames.size() <= 2 &&
+             data.lastMessage is string && data.lastMessage.size() <= 500 &&
+             data.lastSenderId is string && data.lastSenderId.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMessage(data) {
+      return data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.memberUids is list && data.memberUids.size() == 2 &&
+             data.memberUids[0] is string && data.memberUids[1] is string &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidReport(data) {
+      return data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+             data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+             data.targetType is string && data.targetType in ['PROFILE', 'POST', 'MESSAGE'] &&
+             data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 60 &&
+             data.details is string && data.details.size() <= 300 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // 1. Public community profiles (no PII)
+    match /profiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) &&
+                    (request.auth.uid == userId || existing().discoverable == true);
+      allow list: if isSignedIn() && resource.data.discoverable == true;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidProfile(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'pronouns', 'identityTags', 'bio',
+                         'city', 'lookingFor', 'discoverable', 'avatar', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'pronouns', 'identityTags', 'bio',
+                         'city', 'lookingFor', 'discoverable', 'avatar', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'pronouns', 'identityTags', 'bio',
+                         'city', 'lookingFor', 'discoverable', 'avatar', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // 2. Private owner-only user settings & blocked list
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidPrivateSettings(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'blockedUids', 'guidelinesAccepted', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'blockedUids', 'guidelinesAccepted', 'createdAt', 'updatedAt']);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidPrivateSettings(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['blockedUids', 'guidelinesAccepted', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Owner-scoped saved sparkles / waves
+      match /connections/{targetUserId} {
+        allow get: if isOwner(userId) && isValidId(targetUserId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(targetUserId) &&
+                         isValidConnection(incoming()) &&
+                         incoming().targetUserId == targetUserId &&
+                         incoming().keys().hasAll(['targetUserId', 'targetName', 'note', 'createdAt']) &&
+                         incoming().keys().hasOnly(['targetUserId', 'targetName', 'note', 'createdAt']);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(targetUserId) &&
+                         isValidConnection(incoming()) &&
+                         incoming().targetUserId == existing().targetUserId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['targetName', 'note']);
+
+        allow delete: if isOwner(userId) && isValidId(targetUserId);
+      }
+    }
+
+    // 3. Community wall posts (Muro Libre)
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) &&
+                    (existing().published == true || existing().authorId == request.auth.uid);
+      allow list: if isSignedIn() && resource.data.published == true;
+
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidPost(incoming()) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().published == true &&
+                       incoming().heartCount == 0 &&
+                       incoming().keys().hasAll([
+                         'authorId', 'authorName', 'authorPronouns', 'authorAvatar',
+                         'body', 'topic', 'published', 'heartCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'authorId', 'authorName', 'authorPronouns', 'authorAvatar',
+                         'body', 'topic', 'published', 'heartCount', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidPost(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Author editing post content
+                         (request.auth.uid == existing().authorId &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'authorName', 'authorPronouns', 'authorAvatar', 'body', 'topic', 'published', 'updatedAt'
+                          ])) ||
+                         // Any signed-in member toggling heartCount atomically by +/- 1
+                         ((incoming().heartCount == existing().heartCount + 1 ||
+                           incoming().heartCount == existing().heartCount - 1) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['heartCount', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(postId) && existing().authorId == request.auth.uid;
+
+      match /hearts/{userId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(postId) &&
+                         isValidId(userId) &&
+                         isValidHeart(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'createdAt']);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(postId) && isValidId(userId);
+      }
+    }
+
+    // 4. Direct 1-on-1 Chats
+    match /chats/{chatId} {
+      allow get: if isSignedIn() && isValidId(chatId) &&
+                    (resource == null
+                      ? chatId.matches('.*' + request.auth.uid + '.*')
+                      : request.auth.uid in existing().memberUids);
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       isValidChat(incoming()) &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().keys().hasAll(['memberUids', 'memberNames', 'lastMessage', 'lastSenderId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['memberUids', 'memberNames', 'lastMessage', 'lastSenderId', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       isValidChat(incoming()) &&
+                       request.auth.uid in existing().memberUids &&
+                       incoming().memberUids == existing().memberUids &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['memberNames', 'lastMessage', 'lastSenderId', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(chatId) && request.auth.uid in existing().memberUids;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(chatId) && isValidId(messageId) &&
+                      request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(chatId) &&
+                         isValidId(messageId) &&
+                         isValidMessage(incoming()) &&
+                         incoming().senderId == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         incoming().keys().hasAll(['senderId', 'memberUids', 'text', 'createdAt']) &&
+                         incoming().keys().hasOnly(['senderId', 'memberUids', 'text', 'createdAt']) &&
+                         get(/databases/$(database)/documents/chats/$(chatId)).data.memberUids == incoming().memberUids;
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(chatId) && isValidId(messageId) &&
+                         existing().senderId == request.auth.uid;
+      }
+    }
+
+    // 5. Safety Reports (write-only for community; reporters can view own reports)
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().reporterId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.reporterId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       isValidReport(incoming()) &&
+                       incoming().reporterId == request.auth.uid &&
+                       incoming().keys().hasAll(['reporterId', 'targetId', 'targetType', 'reason', 'details', 'createdAt']) &&
+                       incoming().keys().hasOnly(['reporterId', 'targetId', 'targetType', 'reason', 'details', 'createdAt']);
+
+      allow update, delete: if false;
+    }
+  }
+}

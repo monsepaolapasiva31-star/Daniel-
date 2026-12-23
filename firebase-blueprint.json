@@ -1,0 +1,185 @@
+{
+  "entities": {
+    "AvatarConfig": {
+      "title": "AvatarConfig",
+      "description": "Layered custom avatar configuration rendered via Jetpack Compose Canvas",
+      "type": "object",
+      "properties": {
+        "skinToneIndex": { "type": "integer", "description": "0..9 skin tone palette index" },
+        "hairStyleIndex": { "type": "integer", "description": "0..9 hair style index" },
+        "hairColorIndex": { "type": "integer", "description": "0..11 hair color index including pride hues" },
+        "eyeStyleIndex": { "type": "integer", "description": "0..5 eye shape index" },
+        "eyeColorIndex": { "type": "integer", "description": "0..6 iris color index" },
+        "mouthStyleIndex": { "type": "integer", "description": "0..6 expression index" },
+        "glassesStyleIndex": { "type": "integer", "description": "0..5 glasses or eyewear index" },
+        "earringStyleIndex": { "type": "integer", "description": "0..4 earrings or piercing index" },
+        "outfitStyleIndex": { "type": "integer", "description": "0..5 clothing style index" },
+        "outfitColorIndex": { "type": "integer", "description": "0..9 clothing color index" },
+        "prideBadgeIndex": { "type": "integer", "description": "0..11 pride flag badge index" },
+        "bgStyleIndex": { "type": "integer", "description": "0..9 backdrop gradient index" },
+        "auraIndex": { "type": "integer", "description": "0..5 halo or sparkle aura index" }
+      },
+      "required": [
+        "skinToneIndex", "hairStyleIndex", "hairColorIndex",
+        "eyeStyleIndex", "eyeColorIndex", "mouthStyleIndex",
+        "glassesStyleIndex", "earringStyleIndex", "outfitStyleIndex",
+        "outfitColorIndex", "prideBadgeIndex", "bgStyleIndex", "auraIndex"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public expressive community profile without PII",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Chosen name (2..32 chars)" },
+        "pronouns": { "type": "string", "description": "Customizable pronouns (0..32 chars)" },
+        "identityTags": { "type": "array", "description": "Up to 8 identity or interest tags" },
+        "bio": { "type": "string", "description": "Self-expression bio (0..240 chars)" },
+        "city": { "type": "string", "description": "Optional city or neighborhood (0..40 chars)" },
+        "lookingFor": {
+          "type": "string",
+          "enum": ["AMISTAD", "COMUNIDAD", "CITAS", "COLAB", "TODO"]
+        },
+        "discoverable": { "type": "boolean", "description": "Whether profile appears in Discover" },
+        "avatar": { "$ref": "#/entities/AvatarConfig" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "pronouns", "identityTags", "bio", "city", "lookingFor", "discoverable", "avatar", "createdAt", "updatedAt"]
+    },
+    "PrivateUserSettings": {
+      "title": "PrivateUserSettings",
+      "description": "Owner-only privacy preferences and blocked UIDs",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "blockedUids": { "type": "array", "description": "Up to 50 blocked user IDs" },
+        "guidelinesAccepted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "blockedUids", "guidelinesAccepted", "createdAt", "updatedAt"]
+    },
+    "UserConnection": {
+      "title": "UserConnection",
+      "description": "Owner-scoped saved sparkles/waves sent to other community members",
+      "type": "object",
+      "properties": {
+        "targetUserId": { "type": "string" },
+        "targetName": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetUserId", "targetName", "note", "createdAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Public Muro Libre community voice post",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorPronouns": { "type": "string" },
+        "authorAvatar": { "$ref": "#/entities/AvatarConfig" },
+        "body": { "type": "string" },
+        "topic": {
+          "type": "string",
+          "enum": ["PRESENTACION", "ARTE", "DEBATE", "EVENTOS", "APOYO", "VIBRAS"]
+        },
+        "published": { "type": "boolean" },
+        "heartCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "authorPronouns", "authorAvatar", "body", "topic", "published", "heartCount", "createdAt", "updatedAt"]
+    },
+    "PostHeart": {
+      "title": "PostHeart",
+      "description": "Individual user heart reaction on a post",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Direct conversation between two authenticated users",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array", "description": "Exactly 2 distinct participant UIDs" },
+        "memberNames": { "type": "object", "description": "Map of UID to display name" },
+        "lastMessage": { "type": "string" },
+        "lastSenderId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUids", "memberNames", "lastMessage", "lastSenderId", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a direct chat thread with denormalized memberUids",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "memberUids", "text", "createdAt"]
+    },
+    "SafetyReport": {
+      "title": "SafetyReport",
+      "description": "UGC moderation report submitted by a user",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "targetId": { "type": "string" },
+        "targetType": {
+          "type": "string",
+          "enum": ["PROFILE", "POST", "MESSAGE"]
+        },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "targetId", "targetType", "reason", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public discoverable LGBTQ+ profiles with custom avatar configurations"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PrivateUserSettings" },
+      "description": "Private user settings, blocked users, and community guidelines acceptance"
+    },
+    "/users/{userId}/connections/{targetUserId}": {
+      "schema": { "$ref": "#/entities/UserConnection" },
+      "description": "Owner-scoped saved waves/sparkles sent to other members"
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Community wall posts (Muro Libre)"
+    },
+    "/posts/{postId}/hearts/{userId}": {
+      "schema": { "$ref": "#/entities/PostHeart" },
+      "description": "User heart reactions per community post"
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "1-on-1 direct message threads between two users"
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside a direct chat thread"
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SafetyReport" },
+      "description": "User-submitted safety reports for community moderation"
+    }
+  }
+}

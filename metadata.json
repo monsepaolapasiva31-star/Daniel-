@@ -1,0 +1,6 @@
+{
+  "name": "Prisma",
+  "description": "Comunidad LGBTQ+ para crear avatares expresivos, descubrir perfiles auténticos y conectar en un espacio abierto y respetuoso.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

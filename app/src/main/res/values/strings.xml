@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Prisma</string>
+    <string name="tagline">Crea tu avatar. Exprésate sin filtros. Conecta con tu gente.</string>
+    <string name="sign_in_google">Continuar con Google</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="nav_discover">Descubrir</string>
+    <string name="nav_wall">Muro</string>
+    <string name="nav_chats">Chats</string>
+    <string name="nav_avatar">Avatar</string>
+    <string name="community_guidelines_title">Espacio seguro y abierto</string>
+    <string name="community_guidelines_body">Prisma celebra todas las identidades, pronombres y expresiones LGBTQ+ con total autenticidad. Para mantener una convivencia respetuosa y apta para todo público (PG-13), evita discursos de odio, acoso o contenido explícito para adultos. Puedes bloquear o reportar cualquier perfil o publicación en cualquier momento.</string>
+    <string name="save_profile">Guardar perfil</string>
+    <string name="randomize_avatar">Aleatorio</string>
+    <string name="report_user">Reportar</string>
+    <string name="block_user">Bloquear</string>
+    <string name="send_message">Enviar</string>
+</resources>
